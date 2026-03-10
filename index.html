@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BRUTE FORCE TOOL v6.0</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --g:#00ff41;--c:#00e5ff;--y:#ffd600;--r:#ff1744;--m:#e040fb;
+  --bg:#020c02;--panel:#061206;--border:#0d3d0d;--text:#a0f0a0;--dim:#3a6e3a;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:'Share Tech Mono',monospace;min-height:100vh;overflow-x:hidden;cursor:none;}
+#cur{position:fixed;width:18px;height:18px;border:1.5px solid var(--g);border-radius:50%;pointer-events:none;z-index:9999;mix-blend-mode:screen;transform:translate(-50%,-50%);transition:border-color .15s,transform .15s;}
+#cur::after{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:3px;height:3px;background:var(--g);border-radius:50%;}
+#cur.on{border-color:var(--c);transform:translate(-50%,-50%) scale(1.8);}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:900;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,255,65,.012) 2px,rgba(0,255,65,.012) 4px);}
+#mc{position:fixed;top:0;left:0;width:100%;height:100%;opacity:.06;z-index:0;}
+.page{position:relative;z-index:1;}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:800;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 2rem;background:rgba(2,12,2,.96);border-bottom:1px solid var(--border);backdrop-filter:blur(12px);}
+.logo{font-family:'Orbitron',monospace;font-weight:900;font-size:.9rem;color:var(--g);letter-spacing:.25em;text-shadow:0 0 20px rgba(0,255,65,.4);}
+.logo em{color:var(--c);font-style:normal;}
+.tabs{display:flex;list-style:none;}
+.tabs a{display:block;padding:0 1.2rem;height:56px;line-height:56px;font-size:.68rem;letter-spacing:.15em;text-transform:uppercase;color:var(--dim);text-decoration:none;border-bottom:2px solid transparent;transition:color .2s,border-color .2s;white-space:nowrap;}
+.tabs a:hover{color:var(--text);}
+.tabs a.act{color:var(--g);border-bottom-color:var(--g);}
+
+/* TABS */
+.tc{display:none;padding-top:56px;}
+.tc.act{display:block;}
+
+/* HERO */
+.hero{min-height:calc(100vh - 56px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4rem 2rem;text-align:center;}
+.h-badge{font-size:.62rem;letter-spacing:.3em;color:var(--g);border:1px solid var(--border);padding:.3em 1.1em;margin-bottom:2rem;animation:fu .5s .1s both;}
+.h-title{font-family:'Orbitron',monospace;font-weight:900;font-size:clamp(2.8rem,9vw,6.5rem);line-height:1;letter-spacing:.04em;margin-bottom:.15em;animation:fu .5s .25s both;}
+.h-title .g{color:var(--g);text-shadow:0 0 50px rgba(0,255,65,.35);}
+.h-title .c{color:var(--c);text-shadow:0 0 50px rgba(0,229,255,.3);display:block;}
+.h-ver{font-size:.72rem;color:var(--y);letter-spacing:.28em;margin-bottom:2.5rem;animation:fu .5s .4s both;}
+.h-desc{max-width:500px;font-size:.78rem;line-height:1.9;opacity:.6;margin-bottom:2.8rem;animation:fu .5s .55s both;}
+.h-btns{display:flex;gap:1rem;flex-wrap:wrap;justify-content:center;animation:fu .5s .7s both;}
+@keyframes fu{from{opacity:0;transform:translateY(18px);}to{opacity:1;transform:none;}}
+
+/* BTN */
+.btn{font-family:'Share Tech Mono',monospace;font-size:.76rem;letter-spacing:.18em;text-transform:uppercase;padding:.85em 2.1em;border:none;cursor:none;text-decoration:none;display:inline-block;transition:all .2s;clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);position:relative;overflow:hidden;}
+.btn::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.1),transparent);transform:translateX(-100%);transition:transform .4s;}
+.btn:hover::after{transform:translateX(100%);}
+.btn-g{background:var(--g);color:var(--bg);box-shadow:0 0 25px rgba(0,255,65,.2);}
+.btn-g:hover{box-shadow:0 0 45px rgba(0,255,65,.5);transform:translateY(-2px);}
+.btn-co{background:transparent;color:var(--c);border:1px solid var(--c);}
+.btn-co:hover{background:rgba(0,229,255,.07);box-shadow:0 0 25px rgba(0,229,255,.2);transform:translateY(-2px);}
+.btn-dl{background:var(--c);color:var(--bg);font-size:.82rem;box-shadow:0 0 25px rgba(0,229,255,.25);}
+.btn-dl:hover{box-shadow:0 0 50px rgba(0,229,255,.6);transform:translateY(-3px);}
+
+/* STATS */
+.stats{display:flex;justify-content:center;gap:3rem;flex-wrap:wrap;padding:2rem;background:var(--panel);border-top:1px solid var(--border);border-bottom:1px solid var(--border);}
+.st{text-align:center;}
+.st-n{font-family:'Orbitron',monospace;font-size:1.6rem;font-weight:700;display:block;}
+.st-l{font-size:.58rem;letter-spacing:.18em;opacity:.4;text-transform:uppercase;}
+.cg{color:var(--g);text-shadow:0 0 20px rgba(0,255,65,.35);}
+.cc{color:var(--c);text-shadow:0 0 20px rgba(0,229,255,.35);}
+.cy{color:var(--y);text-shadow:0 0 20px rgba(255,214,0,.35);}
+.cm{color:var(--m);text-shadow:0 0 20px rgba(224,64,251,.35);}
+
+/* SECTION */
+.sec{padding:5rem 2rem;}
+.cnt{max-width:1060px;margin:0 auto;}
+.sh{text-align:center;margin-bottom:3.5rem;}
+.st-tag{font-size:.6rem;letter-spacing:.32em;color:var(--g);opacity:.6;text-transform:uppercase;margin-bottom:.5rem;}
+.st-ttl{font-family:'Orbitron',monospace;font-size:clamp(1.3rem,3vw,1.85rem);font-weight:700;color:var(--c);letter-spacing:.08em;}
+hr.dv{border:none;border-top:1px solid var(--border);margin:3rem 0;opacity:.5;}
+
+/* INFO CARDS */
+.ig{display:grid;grid-template-columns:1fr 1fr;gap:1.4rem;margin-bottom:3rem;}
+@media(max-width:650px){.ig{grid-template-columns:1fr;}}
+.ic{background:var(--panel);border:1px solid var(--border);padding:1.8rem;position:relative;overflow:hidden;transition:border-color .3s,transform .3s;}
+.ic:hover{border-color:var(--g);transform:translateY(-3px);}
+.ic::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--g);transform:scaleX(0);transition:transform .3s;}
+.ic:hover::before{transform:scaleX(1);}
+.ic-n{font-family:'Orbitron',monospace;font-size:2rem;font-weight:900;color:var(--g);opacity:.12;position:absolute;top:.8rem;right:1rem;}
+.ic-t{font-family:'Orbitron',monospace;font-size:.78rem;font-weight:700;color:var(--g);letter-spacing:.1em;margin-bottom:.7rem;text-transform:uppercase;}
+.ic-b{font-size:.74rem;line-height:1.85;opacity:.62;}
+
+/* STEPS */
+.steps{display:flex;flex-direction:column;}
+.step{display:flex;gap:1.4rem;padding:1.4rem;background:var(--panel);border:1px solid var(--border);border-top:none;transition:background .2s;}
+.step:first-child{border-top:1px solid var(--border);}
+.step:hover{background:rgba(0,255,65,.02);}
+.sn{font-family:'Orbitron',monospace;font-size:1.3rem;font-weight:900;color:var(--g);opacity:.25;flex-shrink:0;width:1.8rem;text-align:center;padding-top:.1rem;}
+.st-t{font-size:.78rem;color:var(--c);margin-bottom:.35rem;letter-spacing:.08em;}
+.st-d{font-size:.72rem;line-height:1.8;opacity:.6;}
+.st-c{margin-top:.5rem;padding:.45rem .7rem;background:rgba(0,0,0,.4);border-left:2px solid var(--g);font-size:.68rem;color:var(--g);opacity:.8;}
+
+/* MODES */
+.mg{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin-top:2.5rem;}
+.mc{background:var(--panel);border:1px solid var(--border);border-left:3px solid var(--a,var(--g));padding:1.2rem 1.3rem;transition:transform .2s;}
+.mc:hover{transform:translateX(4px);}
+.mc-k{font-family:'Orbitron',monospace;font-size:.62rem;color:var(--a,var(--g));letter-spacing:.14em;margin-bottom:.35rem;}
+.mc-t{font-size:.78rem;color:var(--text);margin-bottom:.35rem;}
+.mc-d{font-size:.69rem;opacity:.5;line-height:1.7;}
+.mc-tg{display:inline-block;font-size:.56rem;letter-spacing:.1em;border:1px solid currentColor;padding:.14em .45em;margin-top:.55rem;color:var(--a,var(--g));opacity:.6;text-transform:uppercase;}
+
+/* TECH */
+.tb{background:var(--panel);border:1px solid var(--border);border-top:2px solid var(--y);padding:2rem;margin-top:2.5rem;}
+.tb-t{color:var(--y);font-size:.7rem;letter-spacing:.22em;margin-bottom:1.1rem;text-transform:uppercase;}
+.tg{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:.7rem;}
+.ti{background:rgba(0,0,0,.3);border:1px solid var(--border);padding:.75rem .9rem;font-size:.71rem;}
+.ti span{color:var(--g);display:block;margin-bottom:.18rem;font-size:.62rem;opacity:.45;letter-spacing:.1em;text-transform:uppercase;}
+
+/* STRENGTH */
+.sw{max-width:700px;margin:0 auto;}
+.tbox{background:var(--panel);border:1px solid var(--border);border-top:2px solid var(--m);}
+.tbar{display:flex;align-items:center;gap:.5rem;padding:.55rem .9rem;border-bottom:1px solid var(--border);background:rgba(0,0,0,.3);}
+.td{width:10px;height:10px;border-radius:50%;}
+.tt{font-size:.62rem;color:var(--dim);letter-spacing:.12em;flex:1;text-align:center;}
+.tbody{padding:1.4rem 1.7rem;}
+.pr{display:flex;border:1px solid var(--border);margin-bottom:1.1rem;transition:border-color .2s;}
+.pr:focus-within{border-color:var(--g);}
+.pp{padding:.72rem .9rem;background:rgba(0,255,65,.07);color:var(--g);font-size:.75rem;white-space:nowrap;border-right:1px solid var(--border);user-select:none;}
+#pwd{flex:1;background:transparent;border:none;outline:none;color:var(--c);font-family:'Share Tech Mono',monospace;font-size:.8rem;padding:.72rem .9rem;caret-color:var(--g);}
+#pwd::placeholder{color:var(--dim);font-size:.72rem;}
+.bw{height:5px;background:rgba(255,255,255,.04);margin-bottom:.35rem;overflow:hidden;}
+#sb{height:100%;width:0%;transition:width .3s,background .3s;}
+#sl{font-family:'Orbitron',monospace;font-size:.82rem;font-weight:700;text-align:center;min-height:1.3em;letter-spacing:.08em;margin-bottom:1.1rem;transition:color .3s;}
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin-bottom:.9rem;}
+@media(max-width:480px){.sg{grid-template-columns:1fr;}}
+.sv{background:rgba(0,0,0,.35);border:1px solid var(--border);padding:.8rem .9rem;}
+.sv-l{font-size:.56rem;letter-spacing:.16em;opacity:.38;text-transform:uppercase;margin-bottom:.25rem;}
+.sv-v{font-family:'Orbitron',monospace;font-size:.86rem;transition:color .3s;}
+.tt2{border:1px solid var(--border);margin-top:.9rem;font-size:.71rem;width:100%;border-collapse:collapse;}
+.tt2 th{background:rgba(0,0,0,.4);color:var(--dim);padding:.5rem .85rem;text-align:left;letter-spacing:.1em;font-size:.58rem;text-transform:uppercase;border-bottom:1px solid var(--border);}
+.tt2 td{padding:.5rem .85rem;border-bottom:1px solid rgba(13,61,13,.4);}
+.tt2 tr:last-child td{border-bottom:none;}
+.tt2 tr:hover td{background:rgba(0,255,65,.018);}
+.td-m{opacity:.6;}
+#tips{margin-top:1.1rem;font-size:.7rem;line-height:2.1;}
+.tl{display:none;}.tl.sh{display:block;}
+.tr{color:var(--r);}.ty{color:var(--y);}.tg2{color:var(--g);}.tc2{color:var(--c);}
+
+/* DOWNLOAD */
+.dlc{max-width:560px;margin:0 auto;text-align:center;}
+.dlb{background:var(--panel);border:1px solid var(--border);border-top:2px solid var(--c);padding:3rem 2rem;position:relative;overflow:hidden;margin-bottom:2rem;}
+.dlb::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(0,229,255,.04),transparent 60%);pointer-events:none;}
+.dl-fn{font-size:.68rem;color:var(--g);letter-spacing:.18em;opacity:.6;margin-bottom:.3rem;}
+.dl-ti{font-family:'Orbitron',monospace;font-size:1.25rem;font-weight:700;color:var(--c);margin-bottom:.4rem;letter-spacing:.1em;}
+.dl-mt{font-size:.7rem;opacity:.35;margin-bottom:1.8rem;line-height:1.9;}
+.dl-rq{text-align:left;border:1px solid var(--border);padding:.9rem 1.2rem;margin-bottom:1.8rem;font-size:.7rem;line-height:2;opacity:.65;}
+.dl-rq-t{color:var(--y);letter-spacing:.1em;margin-bottom:.2rem;}
+.dl-rq span{display:block;}.dl-rq span::before{content:'  >> ';color:var(--g);}
+.dl-cmd{background:rgba(0,0,0,.5);border:1px solid var(--border);padding:.75rem 1.1rem;margin-bottom:1.8rem;font-size:.7rem;text-align:left;line-height:2;opacity:.6;}
+.dl-cmd .gg{color:var(--g);}.dl-cmd .gc{color:var(--c);}
+.wb{background:rgba(255,23,68,.05);border:1px solid rgba(255,23,68,.22);border-left:3px solid var(--r);padding:.85rem 1.2rem;font-size:.68rem;line-height:1.9;color:rgba(255,130,130,.7);text-align:left;}
+.wb strong{color:var(--r);display:block;margin-bottom:.2rem;letter-spacing:.1em;}
+
+/* FOOTER */
+footer{border-top:1px solid var(--border);padding:1.4rem 2rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.7rem;font-size:.62rem;opacity:.3;letter-spacing:.1em;}
+
+/* REVEAL */
+.rv{opacity:0;transform:translateY(14px);transition:opacity .5s,transform .5s;}
+.rv.vs{opacity:1;transform:none;}
+
+@media(max-width:580px){nav{padding:0 .8rem;}.tabs a{padding:0 .65rem;font-size:.58rem;}.sec{padding:3rem .9rem;}.tbody{padding:1rem;}}
+</style>
+</head>
+<body>
+<canvas id="mc"></canvas>
+<div id="cur"></div>
+<div class="page">
+
+<!-- NAV -->
+<nav>
+  <div class="logo">BF<em>TOOL</em></div>
+  <ul class="tabs">
+    <li><a href="#" class="act" data-t="home">Главная</a></li>
+    <li><a href="#" data-t="info">Информация</a></li>
+    <li><a href="#" data-t="strength">Тест пароля</a></li>
+    <li><a href="#" data-t="dl">Скачать</a></li>
+  </ul>
+</nav>
+
+<!-- ════ HOME ════ -->
+<div class="tc act" id="t-home">
+  <div class="hero">
+    <div class="h-badge">Security Research Tool // C# // .NET 8</div>
+    <h1 class="h-title"><span class="g">BRUTE</span><span class="c">FORCE TOOL</span></h1>
+    <div class="h-ver">VERSION 6.0 &nbsp;//&nbsp; WINDOWS &nbsp;//&nbsp; OPEN SOURCE</div>
+    <p class="h-desc">Инструмент для тестирования стойкости паролей методом полного перебора. До 500 миллионов комбинаций в секунду. Четыре режима работы. Чистый C# без зависимостей.</p>
+    <div class="h-btns">
+      <a href="#" class="btn btn-g" data-t="dl">// СКАЧАТЬ</a>
+      <a href="#" class="btn btn-co" data-t="info">// ПОДРОБНЕЕ</a>
+    </div>
+  </div>
+  <div class="stats rv">
+    <div class="st"><span class="st-n cg" data-cnt="500">0</span><span class="st-l">млн. попыток/сек</span></div>
+    <div class="st"><span class="st-n cc" data-cnt="4">0</span><span class="st-l">режима работы</span></div>
+    <div class="st"><span class="st-n cy" data-cnt="155">0</span><span class="st-l">символов в алфавите</span></div>
+    <div class="st"><span class="st-n cm" data-cnt="8">0</span><span class="st-l">мин. версия .NET</span></div>
+  </div>
+</div>
+
+<!-- ════ INFO ════ -->
+<div class="tc" id="t-info">
+<div class="sec"><div class="cnt">
+  <div class="sh rv"><div class="st-tag">// about</div><div class="st-ttl">ЧТО ТАКОЕ BRUTE FORCE TOOL</div></div>
+  <div class="ig rv">
+    <div class="ic"><div class="ic-n">01</div><div class="ic-t">Что это?</div><div class="ic-b">Консольная программа на C# для перебора паролей методом «грубой силы». Проверяет все возможные комбинации символов пока не найдёт совпадение с целевым паролем. Написана с нуля, один файл, без внешних библиотек.</div></div>
+    <div class="ic"><div class="ic-n">02</div><div class="ic-t">Для чего?</div><div class="ic-b">Для проверки стойкости собственных паролей, обучения принципам информационной безопасности и демонстрации того, как быстро может быть взломан слабый пароль при наличии достаточных вычислительных мощностей.</div></div>
+    <div class="ic"><div class="ic-n">03</div><div class="ic-t">Как работает?</div><div class="ic-b">Программа генерирует все возможные строки заданной длины из выбранного алфавита и сравнивает каждую с целевым паролем. Перебор идёт параллельно на всех ядрах CPU — первый уровень рекурсии распределяется по потокам.</div></div>
+    <div class="ic"><div class="ic-n">04</div><div class="ic-t">Почему быстро?</div><div class="ic-b">char[] вместо string — ноль аллокаций в цикле. Посимвольное сравнение без создания строки. AggressiveInlining на рекурсии. UI обновляется раз в ~500К итераций чтобы не замедлять перебор.</div></div>
+  </div>
+  <hr class="dv">
+  <div class="sh rv"><div class="st-tag">// how it works</div><div class="st-ttl">КАК РАБОТАЕТ ПЕРЕБОР</div></div>
+  <div class="steps rv">
+    <div class="step"><div class="sn">1</div><div><div class="st-t">Выбор режима и ввод пароля</div><div class="st-d">Пользователь вводит тестовый пароль. Программа знает алфавит (набор возможных символов) и будет перебирать все комбинации по возрастанию длины.</div></div></div>
+    <div class="step"><div class="sn">2</div><div><div class="st-t">Начало с длины 1</div><div class="st-d">Сначала проверяются все однобуквенные варианты. Если не найдено — длина увеличивается на 1 и цикл повторяется.</div><div class="st-c">"a" "b" "c" ... "Z" "0" "1" ... "?" — 155 вариантов</div></div></div>
+    <div class="step"><div class="sn">3</div><div><div class="st-t">Параллельный перебор</div><div class="st-d">Первый символ распределяется по потокам CPU. Каждое ядро независимо перебирает свою часть — одновременно.</div><div class="st-c">Поток 1: "aa" "ab"...  |  Поток 2: "ba" "bb"...  |  Поток N: ...</div></div></div>
+    <div class="step"><div class="sn">4</div><div><div class="st-t">Сравнение без аллокаций</div><div class="st-d">Буфер char[] переиспользуется. Сравнение идёт посимвольно — строка в памяти не создаётся вообще. Это главный источник скорости.</div><div class="st-c">buf[0]=='p' &amp;&amp; buf[1]=='w' &amp;&amp; buf[2]=='d' → найден!</div></div></div>
+    <div class="step"><div class="sn">5</div><div><div class="st-t">Мгновенная остановка</div><div class="st-d">При нахождении volatile bool Found=true — все потоки видят это и останавливаются. Показывается результат, время и количество попыток.</div></div></div>
+  </div>
+  <hr class="dv">
+  <div class="sh rv"><div class="st-tag">// modes</div><div class="st-ttl">ЧЕТЫРЕ РЕЖИМА РАБОТЫ</div></div>
+  <div class="mg rv">
+    <div class="mc" style="--a:var(--g)"><div class="mc-k">[1] БЫСТРЫЙ</div><div class="mc-t">Быстрый перебор</div><div class="mc-d">Полный ASCII + расширенные символы. До 6 символов длины. Максимальная скорость — 500M+ комбинаций/сек на современном железе.</div><span class="mc-tg">ASCII+EXT // до 6 симв.</span></div>
+    <div class="mc" style="--a:var(--y)"><div class="mc-k">[2] ДЛИННЫЙ</div><div class="mc-t">Длинный пароль</div><div class="mc-d">Расширенный диапазон до 12 символов. Оптимизированная рекурсия. Покрывает большинство реальных слабых паролей.</div><span class="mc-tg">ASCII // до 12 симв.</span></div>
+    <div class="mc" style="--a:var(--r)"><div class="mc-k">[3] WINDOWS</div><div class="mc-t">Пароль Windows</div><div class="mc-d">Реальная проверка через Windows LogonUser API. Каждая попытка — настоящий запрос входа. Требует прав администратора.</div><span class="mc-tg">WinAPI // advapi32.dll</span></div>
+    <div class="mc" style="--a:var(--m)"><div class="mc-k">[4] АНАЛИЗ</div><div class="mc-t">Тест стойкости</div><div class="mc-d">Анализирует пароль — энтропия, алфавит, словарные паттерны. Показывает время взлома тремя методами атаки.</div><span class="mc-tg">Entropy // Analysis</span></div>
+  </div>
+  <div class="tb rv">
+    <div class="tb-t">// технические детали</div>
+    <div class="tg">
+      <div class="ti"><span>Язык</span>C# 12 / .NET 8+</div>
+      <div class="ti"><span>Зависимости</span>Только BCL — System, Threading</div>
+      <div class="ti"><span>Параллелизм</span>Parallel.For на первом уровне</div>
+      <div class="ti"><span>Память</span>char[] ThreadLocal — ноль аллокаций</div>
+      <div class="ti"><span>Оптимизация</span>AggressiveInlining + AggressiveOptimization</div>
+      <div class="ti"><span>Синхронизация</span>Interlocked без мьютексов</div>
+      <div class="ti"><span>UI поток</span>Отдельный Thread, каждые 100мс</div>
+      <div class="ti"><span>Размер кода</span>~400 строк, один .cs файл</div>
+    </div>
+  </div>
+</div></div>
+</div>
+
+<!-- ════ STRENGTH ════ -->
+<div class="tc" id="t-strength">
+<div class="sec"><div class="cnt">
+  <div class="sh rv"><div class="st-tag">// analyzer</div><div class="st-ttl">ТЕСТ СТОЙКОСТИ ПАРОЛЯ</div></div>
+  <div class="sw rv">
+    <div class="tbox">
+      <div class="tbar">
+        <div class="td" style="background:#ff5f57"></div>
+        <div class="td" style="background:#febc2e"></div>
+        <div class="td" style="background:#28c840"></div>
+        <span class="tt">BruteForce.exe — Режим 4: Тест стойкости пароля</span>
+      </div>
+      <div class="tbody">
+        <div style="font-size:.68rem;opacity:.45;margin-bottom:1rem;line-height:1.7;color:var(--g)">
+          &nbsp; +======================================+<br>
+          &nbsp; |&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ТЕСТ СТОЙКОСТИ ПАРОЛЯ&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|<br>
+          &nbsp; +======================================+
+        </div>
+        <div class="pr">
+          <div class="pp">&nbsp;&nbsp;Введите пароль (скрыто):&nbsp;</div>
+          <input type="password" id="pwd" placeholder="ваш пароль для анализа..." autocomplete="off" spellcheck="false">
+        </div>
+        <div class="bw"><div id="sb"></div></div>
+        <div id="sl">&nbsp;</div>
+        <div class="sg">
+          <div class="sv"><div class="sv-l">Длина</div><div class="sv-v" id="vlen">--</div></div>
+          <div class="sv"><div class="sv-l">Алфавит</div><div class="sv-v" id="valpha" style="color:var(--y)">-- симв.</div></div>
+          <div class="sv"><div class="sv-l">Энтропия</div><div class="sv-v" id="vent" style="color:var(--c)">-- бит</div></div>
+          <div class="sv"><div class="sv-l">Комбинаций</div><div class="sv-v" id="vcomb">--</div></div>
+        </div>
+        <table class="tt2">
+          <thead><tr><th>Метод атаки</th><th>Скорость</th><th>Время взлома</th></tr></thead>
+          <tbody>
+            <tr><td class="td-m">Наш брутфорс (char[])</td><td style="color:var(--g);opacity:.7">500M/сек</td><td id="tbrute" style="color:var(--g)">--</td></tr>
+            <tr><td class="td-m">GPU hashcat MD5</td><td style="color:var(--y);opacity:.7">100B/сек</td><td id="tgpu" style="color:var(--y)">--</td></tr>
+            <tr><td class="td-m">Online rate-limit</td><td style="color:var(--m);opacity:.7">10/сек</td><td id="tonline" style="color:var(--m)">--</td></tr>
+          </tbody>
+        </table>
+        <div id="tips">
+          <div class="tl tr" id="tip-c"> !! СЛОВАРНЫЙ ПАРОЛЬ — взломают по словарю за секунды!</div>
+          <div class="tl tr" id="tip-s"> !! Слишком короткий — нужно минимум 12 символов</div>
+          <div class="tl ty" id="tip-u"> >> Добавьте заглавные буквы (A-Z)</div>
+          <div class="tl ty" id="tip-d"> >> Добавьте цифры (0-9)</div>
+          <div class="tl ty" id="tip-p"> >> Спецсимволы (!@#...) резко увеличат стойкость</div>
+          <div class="tl ty" id="tip-q"> >> Обнаружены последовательности (abc, 123...)</div>
+          <div class="tl tg2" id="tip-g"> OK Отличный пароль!</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div></div>
+</div>
+
+<!-- ════ DOWNLOAD ════ -->
+<div class="tc" id="t-dl">
+<div class="sec"><div class="cnt">
+  <div class="sh rv"><div class="st-tag">// release</div><div class="st-ttl">СКАЧАТЬ</div></div>
+  <div class="dlc">
+    <div class="dlb rv">
+      <div class="dl-fn">BruteForce.zip</div>
+      <div class="dl-ti">BRUTE FORCE TOOL v6.0</div>
+      <div class="dl-mt">Исходный код C# // .NET 8+ // Windows x64<br>Один файл // Без зависимостей // ~400 строк</div>
+      <div class="dl-rq">
+        <div class="dl-rq-t">// ТРЕБОВАНИЯ:</div>
+        <span>.NET SDK 8.0 или выше</span>
+        <span>Windows 10 / 11</span>
+        <span>Режим 3 (WinLogon) — права Администратора</span>
+        <span>4+ ядра CPU для максимальной скорости</span>
+      </div>
+      <div class="dl-cmd">
+        <span class="gg">// распаковать и запустить:</span><br>
+        <span class="gc">cd BruteForce</span><br>
+        <span class="gc">dotnet run</span><br>
+        <span class="gg">// или собрать .exe:</span><br>
+        <span class="gc">dotnet publish -c Release -r win-x64 --self-contained</span>
+      </div>
+      <a href="BruteForce.zip" download="BruteForce.zip" class="btn btn-dl">[ СКАЧАТЬ .ZIP ]</a>
+      <div style="margin-top:.8rem;font-size:.65rem;opacity:.3;letter-spacing:.1em;">// BruteForce.zip // BruteForce.cs + README.txt</div>
+    </div>
+    <div class="wb rv">
+      <strong>[!] ТОЛЬКО ЛЕГАЛЬНОЕ ИСПОЛЬЗОВАНИЕ</strong>
+      Программа предназначена исключительно для тестирования безопасности собственных паролей и систем. Использование против чужих систем без разрешения является незаконным уголовно преследуемым деянием. Автор не несёт ответственности.
+    </div>
+  </div>
+</div></div>
+</div>
+
+<footer>
+  <span>BRUTE FORCE TOOL v6.0 // C#</span>
+  <span>Только для легального использования</span>
+  <span>2024</span>
+</footer>
+</div>
+
+<script>
+// CURSOR
+const cur=document.getElementById('cur');
+document.addEventListener('mousemove',e=>{cur.style.left=e.clientX+'px';cur.style.top=e.clientY+'px';});
+document.addEventListener('mousedown',()=>cur.classList.add('on'));
+document.addEventListener('mouseup',()=>cur.classList.remove('on'));
+
+// MATRIX
+const mc=document.getElementById('mc'),ctx=mc.getContext('2d');
+let cols,drops;
+function initM(){mc.width=innerWidth;mc.height=innerHeight;cols=Math.floor(mc.width/16);drops=Array(cols).fill(1);}
+function drawM(){
+  ctx.fillStyle='rgba(2,12,2,.05)';ctx.fillRect(0,0,mc.width,mc.height);
+  ctx.fillStyle='#00ff41';ctx.font='13px Share Tech Mono,monospace';
+  const ch='01アイウエオカキクケコ!@#$%^&*';
+  drops.forEach((y,i)=>{ctx.fillText(ch[Math.floor(Math.random()*ch.length)],i*16,y*16);if(y*16>mc.height&&Math.random()>.975)drops[i]=0;drops[i]++;});
+}
+initM();setInterval(drawM,55);addEventListener('resize',initM);
+
+// TABS
+function switchTab(name){
+  document.querySelectorAll('.tc').forEach(t=>t.classList.remove('act'));
+  document.querySelectorAll('.tabs a').forEach(a=>a.classList.remove('act'));
+  const t=document.getElementById('t-'+name);
+  if(t)t.classList.add('act');
+  document.querySelectorAll('.tabs a[data-t="'+name+'"]').forEach(a=>a.classList.add('act'));
+  setTimeout(triggerRv,60);
+}
+document.querySelectorAll('[data-t]').forEach(el=>{
+  el.addEventListener('click',e=>{e.preventDefault();switchTab(el.dataset.t);});
+});
+
+// REVEAL
+function triggerRv(){
+  document.querySelectorAll('.rv:not(.vs)').forEach((el,i)=>{
+    if(el.getBoundingClientRect().top<innerHeight-40)
+      setTimeout(()=>el.classList.add('vs'),i*65);
+  });
+}
+addEventListener('scroll',triggerRv);triggerRv();
+
+// COUNT UP
+new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(!e.isIntersecting)return;
+    const el=e.target,end=+el.dataset.cnt,t0=performance.now();
+    (function tick(now){const p=Math.min((now-t0)/1400,1);el.textContent=Math.floor(p*end);if(p<1)requestAnimationFrame(tick);else el.textContent=end;})(t0);
+    e.target._io&&e.target._io.unobserve(e.target);
+  });
+},{threshold:.4}).observe&&document.querySelectorAll('[data-cnt]').forEach(el=>{
+  new IntersectionObserver(([e])=>{
+    if(!e.isIntersecting)return;
+    const end=+el.dataset.cnt,t0=performance.now();
+    (function tick(now){const p=Math.min((now-t0)/1400,1);el.textContent=Math.floor(p*end);if(p<1)requestAnimationFrame(tick);else el.textContent=end;})(t0);
+  },{threshold:.4}).observe(el);
+});
+
+// PASSWORD STRENGTH
+function fmtT(s){
+  if(s<.001)return'<1мс';
+  if(s<1)return(s*1000).toFixed(0)+'мс';
+  if(s<60)return s.toFixed(1)+'с';
+  if(s<3600)return(s/60).toFixed(0)+'м '+(s%60).toFixed(0)+'с';
+  if(s<86400)return(s/3600).toFixed(1)+'ч';
+  if(s<2592000)return(s/86400).toFixed(0)+' дней';
+  if(s<31536000)return(s/2592000).toFixed(0)+' мес.';
+  if(s<3.15e9)return(s/31536000).toFixed(0)+' лет';
+  if(s<3.15e12)return fmtBig(s/31536000)+' лет';
+  if(s<1e99)return fmtBig(s/31536000)+' лет';
+  return'> возраста Вселенной';
+}
+function fmtBig(n){
+  if(n<1e3)return n.toFixed(0);
+  if(n<1e6)return(n/1e3).toFixed(1)+' тыс.';
+  if(n<1e9)return(n/1e6).toFixed(1)+' млн.';
+  if(n<1e12)return(n/1e9).toFixed(1)+' млрд.';
+  if(n<1e18)return(n/1e12).toFixed(1)+' трлн.';
+  const e=Math.floor(Math.log10(n));return(n/Math.pow(10,e)).toFixed(1)+'x10^'+e;
+}
+function tCol(s){
+  if(s<60)return'var(--r)';
+  if(s<3600)return'#ff6d00';
+  if(s<86400)return'var(--y)';
+  if(s<31536000)return'var(--c)';
+  return'var(--g)';
+}
+
+const pwdEl=document.getElementById('pwd');
+pwdEl.addEventListener('input',()=>{
+  const p=pwdEl.value;
+  ['c','s','u','d','p','q','g'].forEach(t=>document.getElementById('tip-'+t).classList.remove('sh'));
+  if(!p){
+    document.getElementById('sb').style.width='0%';
+    document.getElementById('sl').textContent='\u00a0';
+    ['vlen','valpha','vent','vcomb'].forEach(k=>document.getElementById(k).textContent='--');
+    ['tbrute','tgpu','tonline'].forEach(k=>{const el=document.getElementById(k);el.textContent='--';el.style.color='';});
+    return;
+  }
+  let lo=false,hi=false,dig=false,sp=false,seq=false;
+  for(let i=0;i<p.length;i++){
+    const c=p[i];
+    if(c>='a'&&c<='z')lo=true;
+    else if(c>='A'&&c<='Z')hi=true;
+    else if(c>='0'&&c<='9')dig=true;
+    else sp=true;
+    if(i>0&&Math.abs(p.charCodeAt(i)-p.charCodeAt(i-1))===1)seq=true;
+  }
+  const COMMON=['password','пароль','qwerty','123456','admin','letmein','welcome','dragon','master','monkey','iloveyou','sunshine'];
+  const isC=COMMON.some(w=>p.toLowerCase().includes(w));
+  let alpha=0;
+  if(lo)alpha+=26;if(hi)alpha+=26;if(dig)alpha+=10;if(sp)alpha+=32;
+  if(!alpha)alpha=26;
+  const L=p.length;
+  let ent=L*Math.log2(alpha);
+  if(isC)ent*=.08;if(seq)ent*=.87;
+  const comb=Math.pow(alpha,L);
+  const pen=isC?.001:1;
+  const sB=comb/2/5e8*pen,sG=comb/2/1e11*pen,sO=comb/2/10*pen;
+  document.getElementById('vlen').textContent=L+' симв.';
+  document.getElementById('valpha').textContent=alpha+' симв.';
+  document.getElementById('vent').textContent=ent.toFixed(1)+' бит';
+  document.getElementById('vcomb').textContent=fmtBig(comb);
+  const eB=document.getElementById('tbrute'),eG=document.getElementById('tgpu'),eO=document.getElementById('tonline');
+  eB.textContent=fmtT(sB);eB.style.color=tCol(sB);
+  eG.textContent=fmtT(sG);eG.style.color=tCol(sG);
+  eO.textContent=fmtT(sO);eO.style.color=tCol(sO);
+  const pct=Math.min(ent/80*100,100);
+  const bar=document.getElementById('sb');
+  bar.style.width=pct+'%';
+  let col,lbl;
+  if(isC||ent<18){col='var(--r)';lbl='!! КРИТИЧЕСКИ СЛАБЫЙ — словарный';}
+  else if(ent<30){col='#ff4500';lbl='!! ОЧЕНЬ СЛАБЫЙ';}
+  else if(ent<45){col='var(--y)';lbl='>> СЛАБЫЙ';}
+  else if(ent<60){col='var(--c)';lbl='>> СРЕДНИЙ';}
+  else if(ent<75){col='var(--g)';lbl='>> ХОРОШИЙ';}
+  else{col='var(--m)';lbl='>> ОЧЕНЬ СИЛЬНЫЙ';}
+  bar.style.background=col;
+  const sl=document.getElementById('sl');sl.style.color=col;sl.textContent=lbl;
+  if(isC)document.getElementById('tip-c').classList.add('sh');
+  if(L<8)document.getElementById('tip-s').classList.add('sh');
+  if(!hi)document.getElementById('tip-u').classList.add('sh');
+  if(!dig)document.getElementById('tip-d').classList.add('sh');
+  if(!sp)document.getElementById('tip-p').classList.add('sh');
+  if(seq)document.getElementById('tip-q').classList.add('sh');
+  if(ent>60&&!isC)document.getElementById('tip-g').classList.add('sh');
+});
+</script>
+</body>
+</html>

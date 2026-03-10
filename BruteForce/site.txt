@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BRUTE FORCE TOOL v6.0</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green:   #00ff41;
+    --cyan:    #00e5ff;
+    --yellow:  #ffd600;
+    --red:     #ff1744;
+    --magenta: #e040fb;
+    --dim:     #1a2e1a;
+    --bg:      #020c02;
+    --panel:   #061206;
+    --border:  #0d3d0d;
+    --text:    #b0ffb0;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* ── CUSTOM CURSOR ── */
+  .cursor {
+    position: fixed;
+    width: 20px; height: 20px;
+    border: 2px solid var(--green);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transition: transform 0.1s, border-color 0.2s;
+    mix-blend-mode: screen;
+  }
+  .cursor::after {
+    content: '';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    width: 4px; height: 4px;
+    background: var(--green);
+    border-radius: 50%;
+  }
+  .cursor.click { transform: scale(2); border-color: var(--cyan); }
+
+  /* ── SCANLINE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,255,65,0.015) 2px,
+      rgba(0,255,65,0.015) 4px
+    );
+    pointer-events: none;
+    z-index: 1000;
+  }
+
+  /* ── NOISE GRAIN ── */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 999;
+    opacity: 0.4;
+  }
+
+  /* ── MATRIX RAIN BG ── */
+  #matrix-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    opacity: 0.07;
+    z-index: 0;
+  }
+
+  /* ── LAYOUT ── */
+  .page { position: relative; z-index: 1; }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 3rem;
+    height: 60px;
+    background: rgba(2,12,2,0.92);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(10px);
+  }
+  .nav-logo {
+    font-family: 'Orbitron', monospace;
+    font-weight: 900;
+    font-size: 1rem;
+    color: var(--green);
+    letter-spacing: 0.2em;
+    text-shadow: 0 0 20px var(--green);
+  }
+  .nav-logo span { color: var(--cyan); }
+  .nav-links { display: flex; gap: 2rem; list-style: none; }
+  .nav-links a {
+    color: var(--text);
+    text-decoration: none;
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    transition: color 0.2s;
+    opacity: 0.7;
+  }
+  .nav-links a:hover { color: var(--green); opacity: 1; }
+
+  /* ── HERO ── */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 80px 2rem 4rem;
+    text-align: center;
+    position: relative;
+  }
+
+  .hero-tag {
+    font-size: 0.7rem;
+    letter-spacing: 0.4em;
+    color: var(--green);
+    border: 1px solid var(--border);
+    padding: 0.3em 1.2em;
+    margin-bottom: 2rem;
+    animation: fadeIn 0.5s ease 0.2s both;
+    text-transform: uppercase;
+  }
+  .hero-tag::before { content: '[ '; } .hero-tag::after { content: ' ]'; }
+
+  .hero-title {
+    font-family: 'Orbitron', monospace;
+    font-weight: 900;
+    font-size: clamp(2.5rem, 8vw, 6rem);
+    line-height: 1;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.2em;
+    animation: fadeIn 0.5s ease 0.4s both;
+  }
+  .hero-title .t1 { color: var(--green); text-shadow: 0 0 40px rgba(0,255,65,0.5); }
+  .hero-title .t2 { color: var(--cyan);  text-shadow: 0 0 40px rgba(0,229,255,0.4); display: block; }
+
+  .hero-version {
+    font-size: 0.8rem;
+    color: var(--yellow);
+    letter-spacing: 0.3em;
+    margin-bottom: 2rem;
+    animation: fadeIn 0.5s ease 0.6s both;
+  }
+
+  .hero-terminal {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--green);
+    padding: 1.5rem 2rem;
+    max-width: 640px;
+    width: 100%;
+    text-align: left;
+    margin-bottom: 3rem;
+    position: relative;
+    animation: fadeIn 0.5s ease 0.8s both;
+    box-shadow: 0 0 40px rgba(0,255,65,0.05), inset 0 0 40px rgba(0,0,0,0.5);
+  }
+  .hero-terminal::before {
+    content: 'C:\\BRUTEFORCE> run.exe';
+    position: absolute;
+    top: -1px; left: 1rem;
+    background: var(--panel);
+    padding: 0 0.5rem;
+    font-size: 0.65rem;
+    color: var(--green);
+    letter-spacing: 0.1em;
+    transform: translateY(-50%);
+  }
+  .terminal-line { font-size: 0.8rem; line-height: 2; }
+  .terminal-line .prompt { color: var(--green); }
+  .terminal-line .cmd    { color: var(--cyan); }
+  .terminal-line .ok     { color: var(--green); }
+  .terminal-line .warn   { color: var(--yellow); }
+  .terminal-line .speed  { color: var(--magenta); font-weight: bold; }
+  .blink { animation: blink 1s step-end infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .hero-btns {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    animation: fadeIn 0.5s ease 1s both;
+  }
+
+  .btn {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.8rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 0.9em 2.5em;
+    border: none;
+    cursor: none;
+    text-decoration: none;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+    transform: translateX(-100%);
+    transition: transform 0.4s;
+  }
+  .btn:hover::before { transform: translateX(100%); }
+
+  .btn-primary {
+    background: var(--green);
+    color: var(--bg);
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+    box-shadow: 0 0 30px rgba(0,255,65,0.3);
+  }
+  .btn-primary:hover { box-shadow: 0 0 50px rgba(0,255,65,0.6); transform: translateY(-2px); }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--cyan);
+    border: 1px solid var(--cyan);
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+  }
+  .btn-outline:hover {
+    background: rgba(0,229,255,0.1);
+    box-shadow: 0 0 30px rgba(0,229,255,0.2);
+    transform: translateY(-2px);
+  }
+
+  /* ── STATS BAR ── */
+  .stats-bar {
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 1.5rem 3rem;
+    display: flex;
+    justify-content: center;
+    gap: 4rem;
+    flex-wrap: wrap;
+  }
+  .stat { text-align: center; }
+  .stat-num {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.8rem;
+    font-weight: 700;
+    display: block;
+  }
+  .stat-label { font-size: 0.65rem; letter-spacing: 0.2em; opacity: 0.5; text-transform: uppercase; }
+  .stat-num.green   { color: var(--green);   text-shadow: 0 0 20px rgba(0,255,65,0.4); }
+  .stat-num.cyan    { color: var(--cyan);    text-shadow: 0 0 20px rgba(0,229,255,0.4); }
+  .stat-num.yellow  { color: var(--yellow);  text-shadow: 0 0 20px rgba(255,214,0,0.4); }
+  .stat-num.magenta { color: var(--magenta); text-shadow: 0 0 20px rgba(224,64,251,0.4); }
+
+  /* ── SECTIONS ── */
+  section { padding: 6rem 2rem; }
+  .container { max-width: 1100px; margin: 0 auto; }
+
+  .section-header { text-align: center; margin-bottom: 4rem; }
+  .section-tag {
+    font-size: 0.65rem;
+    letter-spacing: 0.4em;
+    color: var(--green);
+    text-transform: uppercase;
+    opacity: 0.7;
+    margin-bottom: 0.8rem;
+  }
+  .section-title {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(1.4rem, 3vw, 2rem);
+    font-weight: 700;
+    color: var(--cyan);
+    letter-spacing: 0.1em;
+  }
+
+  /* ── MODES GRID ── */
+  .modes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .mode-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 2rem 1.5rem;
+    position: relative;
+    transition: all 0.3s;
+    overflow: hidden;
+  }
+  .mode-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent, var(--green));
+    transform: scaleX(0);
+    transition: transform 0.3s;
+  }
+  .mode-card:hover { border-color: var(--accent, var(--green)); transform: translateY(-4px); }
+  .mode-card:hover::before { transform: scaleX(1); }
+  .mode-card:hover .mode-glow { opacity: 1; }
+
+  .mode-glow {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 0%, rgba(0,255,65,0.05), transparent 70%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .mode-num {
+    font-family: 'Orbitron', monospace;
+    font-size: 2.5rem;
+    font-weight: 900;
+    color: var(--accent, var(--green));
+    opacity: 0.2;
+    position: absolute;
+    top: 1rem; right: 1.5rem;
+    line-height: 1;
+  }
+  .mode-icon { font-size: 1.5rem; margin-bottom: 1rem; display: block; }
+  .mode-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--accent, var(--green));
+    letter-spacing: 0.1em;
+    margin-bottom: 0.8rem;
+    text-transform: uppercase;
+  }
+  .mode-desc { font-size: 0.75rem; line-height: 1.7; opacity: 0.6; }
+  .mode-badge {
+    display: inline-block;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    padding: 0.2em 0.6em;
+    border: 1px solid currentColor;
+    margin-top: 1rem;
+    text-transform: uppercase;
+    color: var(--accent, var(--green));
+    opacity: 0.7;
+  }
+
+  /* ── SPEED SECTION ── */
+  .speed-section { background: var(--panel); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+
+  .speed-display {
+    text-align: center;
+    padding: 2rem;
+    border: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+  .speed-display::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, rgba(0,255,65,0.05) 0%, transparent 70%);
+  }
+  .speed-num {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(2rem, 6vw, 4rem);
+    font-weight: 900;
+    color: var(--green);
+    text-shadow: 0 0 60px rgba(0,255,65,0.5);
+    display: block;
+    position: relative;
+  }
+  .speed-unit { font-size: 0.8rem; color: var(--cyan); letter-spacing: 0.3em; margin-top: 0.3rem; opacity: 0.8; }
+
+  .compare-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-top: 2rem;
+  }
+  .compare-item {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    padding: 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .compare-label { font-size: 0.65rem; opacity: 0.5; letter-spacing: 0.2em; text-transform: uppercase; }
+  .compare-bar-wrap { height: 4px; background: rgba(255,255,255,0.05); }
+  .compare-bar { height: 100%; transition: width 1s ease; }
+  .compare-val { font-family: 'Orbitron', monospace; font-size: 0.9rem; }
+
+  /* ── STRENGTH TEST ── */
+  .strength-section { }
+  .strength-demo {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--magenta);
+    padding: 2rem;
+    max-width: 700px;
+    margin: 0 auto;
+  }
+  .strength-input-wrap {
+    display: flex;
+    gap: 0;
+    margin-bottom: 1.5rem;
+    border: 1px solid var(--border);
+  }
+  .strength-input-wrap span {
+    background: rgba(0,255,65,0.1);
+    padding: 0.8rem 1rem;
+    color: var(--green);
+    font-size: 0.8rem;
+    white-space: nowrap;
+    border-right: 1px solid var(--border);
+  }
+  #pwd-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--cyan);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.85rem;
+    padding: 0.8rem 1rem;
+    caret-color: var(--green);
+  }
+
+  .strength-bar-wrap {
+    height: 8px;
+    background: rgba(255,255,255,0.05);
+    margin-bottom: 0.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  #strength-bar {
+    height: 100%;
+    width: 0%;
+    transition: width 0.4s ease, background 0.4s ease;
+  }
+
+  .strength-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.8rem;
+    margin-top: 1.5rem;
+  }
+  .sstat {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    padding: 0.8rem 1rem;
+  }
+  .sstat-label { font-size: 0.6rem; letter-spacing: 0.2em; opacity: 0.4; text-transform: uppercase; margin-bottom: 0.3rem; }
+  .sstat-val { font-family: 'Orbitron', monospace; font-size: 0.9rem; }
+
+  #strength-label {
+    font-family: 'Orbitron', monospace;
+    font-size: 1rem;
+    font-weight: 700;
+    text-align: center;
+    margin-top: 1rem;
+    min-height: 1.5em;
+    letter-spacing: 0.1em;
+    transition: color 0.3s;
+  }
+
+  /* ── DOWNLOAD SECTION ── */
+  .download-section { text-align: center; }
+  .download-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--cyan);
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 3rem 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .download-box::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(0,229,255,0.05), transparent 60%);
+    pointer-events: none;
+  }
+  .download-filename {
+    font-size: 0.75rem;
+    color: var(--green);
+    letter-spacing: 0.2em;
+    margin-bottom: 0.5rem;
+    opacity: 0.7;
+  }
+  .download-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--cyan);
+    margin-bottom: 0.5rem;
+    letter-spacing: 0.1em;
+  }
+  .download-meta { font-size: 0.75rem; opacity: 0.4; margin-bottom: 2rem; line-height: 1.8; }
+  .download-requirements {
+    text-align: left;
+    border: 1px solid var(--border);
+    padding: 1rem 1.5rem;
+    margin-bottom: 2rem;
+    font-size: 0.75rem;
+    line-height: 2;
+    opacity: 0.7;
+  }
+  .download-requirements .req-title { color: var(--yellow); margin-bottom: 0.3rem; letter-spacing: 0.1em; }
+  .download-requirements span { display: block; }
+  .download-requirements span::before { content: '  >> '; color: var(--green); }
+  .btn-download {
+    background: var(--cyan);
+    color: var(--bg);
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.85rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    padding: 1em 3em;
+    border: none;
+    cursor: none;
+    transition: all 0.2s;
+    box-shadow: 0 0 30px rgba(0,229,255,0.3);
+    text-decoration: none;
+    display: inline-block;
+  }
+  .btn-download:hover {
+    box-shadow: 0 0 60px rgba(0,229,255,0.6);
+    transform: translateY(-3px);
+  }
+  .source-link {
+    display: block;
+    margin-top: 1rem;
+    font-size: 0.7rem;
+    color: var(--green);
+    opacity: 0.5;
+    letter-spacing: 0.15em;
+    text-decoration: none;
+    transition: opacity 0.2s;
+  }
+  .source-link:hover { opacity: 1; }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 2rem 3rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    font-size: 0.7rem;
+    opacity: 0.4;
+    letter-spacing: 0.1em;
+  }
+  footer a { color: var(--green); text-decoration: none; }
+
+  /* ── WARNING BANNER ── */
+  .warning-banner {
+    background: rgba(255,23,68,0.08);
+    border: 1px solid rgba(255,23,68,0.3);
+    border-left: 3px solid var(--red);
+    padding: 1rem 2rem;
+    margin: 0 auto 3rem;
+    max-width: 700px;
+    font-size: 0.72rem;
+    line-height: 1.8;
+    color: rgba(255,150,150,0.8);
+    letter-spacing: 0.05em;
+  }
+  .warning-banner strong { color: var(--red); letter-spacing: 0.15em; display: block; margin-bottom: 0.3rem; }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+  .reveal { opacity: 0; transform: translateY(20px); transition: opacity 0.6s ease, transform 0.6s ease; }
+  .reveal.visible { opacity: 1; transform: none; }
+
+  /* ── GLITCH ── */
+  .glitch {
+    position: relative;
+  }
+  .glitch::before, .glitch::after {
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    font-family: inherit; font-size: inherit; font-weight: inherit;
+  }
+  .glitch::before {
+    color: var(--cyan);
+    animation: glitch1 4s infinite;
+    clip-path: polygon(0 20%, 100% 20%, 100% 40%, 0 40%);
+  }
+  .glitch::after {
+    color: var(--red);
+    animation: glitch2 4s infinite;
+    clip-path: polygon(0 60%, 100% 60%, 100% 80%, 0 80%);
+  }
+  @keyframes glitch1 {
+    0%,94%,100% { transform: none; opacity: 0; }
+    95% { transform: translateX(-3px); opacity: 0.8; }
+    97% { transform: translateX(3px); opacity: 0.8; }
+    99% { transform: none; opacity: 0; }
+  }
+  @keyframes glitch2 {
+    0%,94%,100% { transform: none; opacity: 0; }
+    95% { transform: translateX(3px); opacity: 0.8; }
+    97% { transform: translateX(-3px); opacity: 0.8; }
+    99% { transform: none; opacity: 0; }
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 600px) {
+    nav { padding: 0 1.2rem; }
+    .nav-links { display: none; }
+    .stats-bar { gap: 2rem; padding: 1.5rem 1.5rem; }
+    section { padding: 4rem 1.2rem; }
+    .strength-stats { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="matrix-canvas"></canvas>
+<div class="cursor" id="cursor"></div>
+
+<div class="page">
+
+  <!-- NAV -->
+  <nav>
+    <div class="nav-logo">BF<span>TOOL</span></div>
+    <ul class="nav-links">
+      <li><a href="#modes">Режимы</a></li>
+      <li><a href="#speed">Скорость</a></li>
+      <li><a href="#strength">Тест пароля</a></li>
+      <li><a href="#download">Скачать</a></li>
+    </ul>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-tag">Security Research Tool</div>
+    <h1 class="hero-title">
+      <span class="t1 glitch" data-text="BRUTE">BRUTE</span>
+      <span class="t2">FORCE TOOL</span>
+    </h1>
+    <div class="hero-version">VERSION 6.0 // C# // .NET 8</div>
+
+    <div class="hero-terminal">
+      <div class="terminal-line"><span class="prompt">C:\&gt;</span> <span class="cmd">BruteForce.exe</span></div>
+      <div class="terminal-line"><span class="prompt">  +================================================+</span></div>
+      <div class="terminal-line"><span class="prompt">  |</span>        BRUTE FORCE TOOL  v6.0                  <span class="prompt">|</span></div>
+      <div class="terminal-line"><span class="prompt">  +================================================+</span></div>
+      <div class="terminal-line">&nbsp;</div>
+      <div class="terminal-line"><span class="ok">  [1]</span> Быстрый перебор   ---  ASCII + доп.символы, до 6 симв.</div>
+      <div class="terminal-line"><span class="warn">  [2]</span> Длинный пароль    ---  ASCII, до 12 симв.</div>
+      <div class="terminal-line"><span class="ok">  [3]</span> Пароль Windows    ---  реальная проверка WinAPI</div>
+      <div class="terminal-line"><span class="warn">  [4]</span> Тест стойкости    ---  за сколько взломают?</div>
+      <div class="terminal-line">&nbsp;</div>
+      <div class="terminal-line">  Выбор: <span class="cmd">_</span><span class="blink">|</span></div>
+    </div>
+
+    <div class="hero-btns">
+      <a href="#download" class="btn btn-primary">// СКАЧАТЬ</a>
+      <a href="#modes" class="btn btn-outline">// ПОДРОБНЕЕ</a>
+    </div>
+  </section>
+
+  <!-- STATS BAR -->
+  <div class="stats-bar reveal">
+    <div class="stat">
+      <span class="stat-num green" data-count="500">0</span>
+      <span class="stat-label">млн. попыток/сек</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num cyan" data-count="4">0</span>
+      <span class="stat-label">режима работы</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num yellow" data-count="155">0</span>
+      <span class="stat-label">символов в алфавите</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num magenta" data-count="100">0</span>
+      <span class="stat-label">% .NET совместимость</span>
+    </div>
+  </div>
+
+  <!-- MODES -->
+  <section id="modes">
+    <div class="container">
+      <div class="section-header reveal">
+        <div class="section-tag">// features</div>
+        <div class="section-title">РЕЖИМЫ РАБОТЫ</div>
+      </div>
+
+      <div class="modes-grid">
+
+        <div class="mode-card reveal" style="--accent: var(--green)">
+          <div class="mode-glow"></div>
+          <div class="mode-num">01</div>
+          <span class="mode-icon">[*]</span>
+          <div class="mode-title">Быстрый перебор</div>
+          <div class="mode-desc">
+            Максимальная скорость — до 500 миллионов комбинаций в секунду.
+            Полный ASCII алфавит + расширенные символы. Пароли до 6 символов.
+            Параллельный перебор на всех ядрах процессора.
+          </div>
+          <span class="mode-badge">char[] // ноль аллокаций</span>
+        </div>
+
+        <div class="mode-card reveal" style="--accent: var(--yellow)">
+          <div class="mode-glow" style="background: radial-gradient(circle at 50% 0%, rgba(255,214,0,0.05), transparent 70%)"></div>
+          <div class="mode-num">02</div>
+          <span class="mode-icon">[~]</span>
+          <div class="mode-title">Длинный пароль</div>
+          <div class="mode-desc">
+            Расширенный диапазон до 12 символов. Оптимизированная рекурсия
+            с AggressiveInlining. Идеально для проверки сложных паролей.
+          </div>
+          <span class="mode-badge">до 12 символов</span>
+        </div>
+
+        <div class="mode-card reveal" style="--accent: var(--red)">
+          <div class="mode-glow" style="background: radial-gradient(circle at 50% 0%, rgba(255,23,68,0.05), transparent 70%)"></div>
+          <div class="mode-num">03</div>
+          <span class="mode-icon">[!]</span>
+          <div class="mode-title">Пароль Windows</div>
+          <div class="mode-desc">
+            Реальная проверка через Windows LogonUser API. Брутфорс учётной записи
+            Windows напрямую. Требует прав администратора.
+          </div>
+          <span class="mode-badge">WinAPI // advapi32</span>
+        </div>
+
+        <div class="mode-card reveal" style="--accent: var(--magenta)">
+          <div class="mode-glow" style="background: radial-gradient(circle at 50% 0%, rgba(224,64,251,0.05), transparent 70%)"></div>
+          <div class="mode-num">04</div>
+          <span class="mode-icon">[?]</span>
+          <div class="mode-title">Тест стойкости</div>
+          <div class="mode-desc">
+            Анализ пароля: энтропия, размер алфавита, паттерны. Таблица времени
+            взлома тремя методами — от нашего брутфорса до GPU hashcat.
+          </div>
+          <span class="mode-badge">entropy // analysis</span>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- SPEED -->
+  <section id="speed" class="speed-section">
+    <div class="container">
+      <div class="section-header reveal">
+        <div class="section-tag">// performance</div>
+        <div class="section-title">МАКСИМАЛЬНАЯ СКОРОСТЬ</div>
+      </div>
+
+      <div class="reveal">
+        <div class="speed-display">
+          <span class="speed-num">500,000,000</span>
+          <span class="speed-unit">КОМБИНАЦИЙ В СЕКУНДУ</span>
+        </div>
+
+        <div class="compare-grid">
+          <div class="compare-item">
+            <span class="compare-label">Наш брутфорс</span>
+            <div class="compare-bar-wrap">
+              <div class="compare-bar" style="width:100%; background: var(--green);"></div>
+            </div>
+            <span class="compare-val" style="color:var(--green)">500M / сек</span>
+          </div>
+          <div class="compare-item">
+            <span class="compare-label">Без оптимизации (string)</span>
+            <div class="compare-bar-wrap">
+              <div class="compare-bar" style="width:8%; background: var(--red);"></div>
+            </div>
+            <span class="compare-val" style="color:var(--red)">~40M / сек</span>
+          </div>
+          <div class="compare-item">
+            <span class="compare-label">GPU hashcat (MD5)</span>
+            <div class="compare-bar-wrap">
+              <div class="compare-bar" style="width:100%; background: var(--yellow);"></div>
+            </div>
+            <span class="compare-val" style="color:var(--yellow)">100B / сек</span>
+          </div>
+          <div class="compare-item">
+            <span class="compare-label">Online rate-limit</span>
+            <div class="compare-bar-wrap">
+              <div class="compare-bar" style="width:0.002%; background: var(--magenta);"></div>
+            </div>
+            <span class="compare-val" style="color:var(--magenta)">~10 / сек</span>
+          </div>
+        </div>
+
+        <div style="margin-top:1.5rem; background:rgba(0,0,0,0.3); border:1px solid var(--border); padding:1.2rem 1.5rem; font-size:0.72rem; line-height:2; opacity:0.6;">
+          <span style="color:var(--green)">[TECH]</span>
+          AggressiveInlining + AggressiveOptimization &nbsp;|&nbsp;
+          char[] без аллокаций &nbsp;|&nbsp;
+          Parallel.For на первом уровне &nbsp;|&nbsp;
+          Interlocked без блокировок &nbsp;|&nbsp;
+          CurTry обновляется раз в ~500K итераций
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STRENGTH TEST -->
+  <section id="strength">
+    <div class="container">
+      <div class="section-header reveal">
+        <div class="section-tag">// analyzer</div>
+        <div class="section-title">ТЕСТ СТОЙКОСТИ ПАРОЛЯ</div>
+      </div>
+
+      <div class="strength-demo reveal">
+        <div class="strength-input-wrap">
+          <span>C:\&gt; pwd&gt;</span>
+          <input type="password" id="pwd-input" placeholder="введите пароль для анализа..." autocomplete="off" spellcheck="false">
+        </div>
+
+        <div class="strength-bar-wrap">
+          <div id="strength-bar"></div>
+        </div>
+        <div id="strength-label"></div>
+
+        <div class="strength-stats">
+          <div class="sstat">
+            <div class="sstat-label">Энтропия</div>
+            <div class="sstat-val" id="s-entropy" style="color:var(--cyan)">-- бит</div>
+          </div>
+          <div class="sstat">
+            <div class="sstat-label">Алфавит</div>
+            <div class="sstat-val" id="s-alpha" style="color:var(--yellow)">-- симв.</div>
+          </div>
+          <div class="sstat">
+            <div class="sstat-label">Наш брутфорс</div>
+            <div class="sstat-val" id="s-brute" style="color:var(--green)">--</div>
+          </div>
+          <div class="sstat">
+            <div class="sstat-label">GPU hashcat</div>
+            <div class="sstat-val" id="s-gpu" style="color:var(--magenta)">--</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DOWNLOAD -->
+  <section id="download" class="download-section">
+    <div class="container">
+      <div class="section-header reveal">
+        <div class="section-tag">// release</div>
+        <div class="section-title">СКАЧАТЬ</div>
+      </div>
+
+      <div class="warning-banner reveal">
+        <strong>[!] ПРЕДУПРЕЖДЕНИЕ</strong>
+        Программа предназначена исключительно для тестирования
+        безопасности собственных паролей и систем. Использование
+        против чужих систем без разрешения является незаконным.
+        Автор не несёт ответственности за неправомерное применение.
+      </div>
+
+      <div class="download-box reveal">
+        <div class="download-filename">BruteForce.cs</div>
+        <div class="download-title">BRUTE FORCE TOOL v6.0</div>
+        <div class="download-meta">
+          Исходный код на C# // .NET 8+ // Windows x64<br>
+          Компилируется за 5 секунд // Одиночный файл
+        </div>
+
+        <div class="download-requirements">
+          <div class="req-title">// ТРЕБОВАНИЯ:</div>
+          <span>.NET SDK 8.0 или выше</span>
+          <span>Windows 10 / 11 (для режима WinLogon)</span>
+          <span>Режим 3 требует прав Администратора</span>
+          <span>Рекомендуется: 4+ ядра для максимальной скорости</span>
+        </div>
+
+        <div style="background:rgba(0,0,0,0.4); border:1px solid var(--border); padding:0.8rem 1.2rem; margin-bottom:1.5rem; font-size:0.72rem; opacity:0.6; text-align:left;">
+          <span style="color:var(--green)">// сборка и запуск:</span><br>
+          <span style="color:var(--cyan)">dotnet run BruteForce.cs</span><br>
+          <span style="color:var(--green)">// или скомпилировать:</span><br>
+          <span style="color:var(--cyan)">csc BruteForce.cs && BruteForce.exe</span>
+        </div>
+
+        <a href="BruteForce.cs" download="BruteForce.cs" class="btn-download">
+          [ СКАЧАТЬ ИСХОДНИК ]
+        </a>
+        <span class="source-link">// BruteForce.cs // C# source // ~400 lines</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <span>BRUTE FORCE TOOL v6.0 // C# // .NET 8</span>
+    <span>Только для легального использования</span>
+    <span>2024</span>
+  </footer>
+
+</div><!-- .page -->
+
+<script>
+// ── CURSOR ──────────────────────────────────────────────
+const cur = document.getElementById('cursor');
+document.addEventListener('mousemove', e => {
+  cur.style.left = e.clientX - 10 + 'px';
+  cur.style.top  = e.clientY - 10 + 'px';
+});
+document.addEventListener('mousedown', () => cur.classList.add('click'));
+document.addEventListener('mouseup',   () => cur.classList.remove('click'));
+
+// ── MATRIX RAIN ──────────────────────────────────────────
+const canvas = document.getElementById('matrix-canvas');
+const ctx    = canvas.getContext('2d');
+let cols, drops;
+
+function initMatrix() {
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+  cols  = Math.floor(canvas.width / 16);
+  drops = Array(cols).fill(1);
+}
+
+function drawMatrix() {
+  ctx.fillStyle = 'rgba(2,12,2,0.05)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#00ff41';
+  ctx.font = '14px Share Tech Mono, monospace';
+  const chars = '01アウエイカキクケコサシスセソタチツテトナニヌネノ!@#$%^&*';
+  drops.forEach((y, i) => {
+    ctx.fillText(chars[Math.floor(Math.random() * chars.length)], i * 16, y * 16);
+    if (y * 16 > canvas.height && Math.random() > 0.975) drops[i] = 0;
+    drops[i]++;
+  });
+}
+
+initMatrix();
+setInterval(drawMatrix, 50);
+window.addEventListener('resize', initMatrix);
+
+// ── REVEAL ON SCROLL ─────────────────────────────────────
+const revealEls = document.querySelectorAll('.reveal');
+const io = new IntersectionObserver(entries => {
+  entries.forEach((e, i) => {
+    if (e.isIntersecting) {
+      setTimeout(() => e.target.classList.add('visible'), i * 80);
+      io.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.1 });
+revealEls.forEach(el => io.observe(el));
+
+// ── COUNT-UP ─────────────────────────────────────────────
+const countEls = document.querySelectorAll('[data-count]');
+const countIO  = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (!e.isIntersecting) return;
+    const el  = e.target;
+    const end = parseInt(el.dataset.count);
+    const dur = 1500;
+    const start = performance.now();
+    function tick(now) {
+      const p = Math.min((now - start) / dur, 1);
+      el.textContent = Math.floor(p * end);
+      if (p < 1) requestAnimationFrame(tick);
+      else el.textContent = end;
+    }
+    requestAnimationFrame(tick);
+    countIO.unobserve(el);
+  });
+}, { threshold: 0.5 });
+countEls.forEach(el => countIO.observe(el));
+
+// ── PASSWORD STRENGTH ─────────────────────────────────────
+const pwdInput     = document.getElementById('pwd-input');
+const strengthBar  = document.getElementById('strength-bar');
+const strengthLbl  = document.getElementById('strength-label');
+const sEntropy     = document.getElementById('s-entropy');
+const sAlpha       = document.getElementById('s-alpha');
+const sBrute       = document.getElementById('s-brute');
+const sGpu         = document.getElementById('s-gpu');
+
+function fmtTime(s) {
+  if (s < 0.001)        return '<1мс';
+  if (s < 1)            return (s*1000).toFixed(0) + 'мс';
+  if (s < 60)           return s.toFixed(0) + 'с';
+  if (s < 3600)         return (s/60).toFixed(0) + 'м';
+  if (s < 86400)        return (s/3600).toFixed(1) + 'ч';
+  if (s < 2592000)      return (s/86400).toFixed(0) + 'д';
+  if (s < 31536000)     return (s/2592000).toFixed(0) + 'мес';
+  if (s < 3.15e9)       return (s/31536000).toFixed(0) + ' лет';
+  if (s < 3.15e12)      return (s/31536000).toExponential(1) + ' лет';
+  if (s < 1e99)         return (s/31536000).toExponential(1) + ' лет';
+  return '>INF';
+}
+
+pwdInput.addEventListener('input', () => {
+  const pwd = pwdInput.value;
+  if (!pwd) {
+    strengthBar.style.width = '0%';
+    strengthLbl.textContent = '';
+    sEntropy.textContent = '-- бит';
+    sAlpha.textContent   = '-- симв.';
+    sBrute.textContent   = '--';
+    sGpu.textContent     = '--';
+    return;
+  }
+
+  let hasLo = false, hasHi = false, hasDig = false, hasSp = false;
+  for (const c of pwd) {
+    if (c >= 'a' && c <= 'z')                       hasLo = true;
+    else if (c >= 'A' && c <= 'Z')                  hasHi = true;
+    else if (c >= '0' && c <= '9')                  hasDig = true;
+    else                                            hasSp = true;
+  }
+
+  let alpha = 0;
+  if (hasLo)  alpha += 26;
+  if (hasHi)  alpha += 26;
+  if (hasDig) alpha += 10;
+  if (hasSp)  alpha += 32;
+  if (alpha === 0) alpha = 26;
+
+  const common = ['password','пароль','qwerty','123456','admin','letmein'];
+  const isCommon = common.some(w => pwd.toLowerCase().includes(w));
+
+  const L       = pwd.length;
+  const entropy = L * Math.log2(alpha) * (isCommon ? 0.1 : 1);
+  const comb    = Math.pow(alpha, L);
+  const secBrute = comb / 2 / 5e8;
+  const secGpu   = comb / 2 / 1e11;
+
+  sEntropy.textContent = entropy.toFixed(1) + ' бит';
+  sAlpha.textContent   = alpha + ' симв.';
+  sBrute.textContent   = fmtTime(secBrute);
+  sGpu.textContent     = fmtTime(secGpu);
+
+  const pct = Math.min(entropy / 80 * 100, 100);
+  strengthBar.style.width = pct + '%';
+
+  let col, label;
+  if (isCommon || entropy < 20)      { col = '#ff1744'; label = '!! КРИТИЧЕСКИ СЛАБЫЙ'; }
+  else if (entropy < 35)             { col = '#ff6d00'; label = '!! СЛАБЫЙ'; }
+  else if (entropy < 50)             { col = '#ffd600'; label = '>> СРЕДНИЙ'; }
+  else if (entropy < 65)             { col = '#00e5ff'; label = '>> ХОРОШИЙ'; }
+  else if (entropy < 80)             { col = '#00ff41'; label = '>> СИЛЬНЫЙ'; }
+  else                               { col = '#e040fb'; label = '>> ОЧЕНЬ СИЛЬНЫЙ'; }
+
+  strengthBar.style.background = col;
+  strengthLbl.style.color      = col;
+  strengthLbl.textContent      = label;
+});
+</script>
+</body>
+</html>
